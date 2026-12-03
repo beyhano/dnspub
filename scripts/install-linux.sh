@@ -27,6 +27,7 @@ SERVICE_USER="${DNSRUST_USER:-dnsrust}"
 SYSTEMD_FILE="/etc/systemd/system/dnsrust.service"
 OPENRC_FILE="/etc/init.d/dnsrust"
 OPENRC_LOG="/var/log/dnsrust.log"
+SYSCTL_FILE="/etc/sysctl.d/99-dnsrust.conf"
 SYMLINK_PATH="/usr/local/bin/dnsrust"
 
 UNINSTALL=0
@@ -188,7 +189,7 @@ do_uninstall() {
 
   if [ "${PURGE}" -eq 1 ]; then
     log "Purging config (${CONFIG_DIR}) and data (${DATA_DIR})..."
-    rm -rf "${CONFIG_DIR}" "${DATA_DIR}" "${OPENRC_LOG}"
+    rm -rf "${CONFIG_DIR}" "${DATA_DIR}" "${OPENRC_LOG}" "${SYSCTL_FILE}"
     delete_service_user
   else
     log "Preserved config (${CONFIG_DIR}) and data (${DATA_DIR}). Re-run with --uninstall --purge to remove them."
@@ -412,12 +413,41 @@ elif has_openrc; then
   chmod 0640 "${OPENRC_LOG}"
 
   OPENRC_CAPS_LINE=""
+  OPENRC_SETCAP_HOOK=""
   if command -v supervise-daemon >/dev/null 2>&1 && supervise-daemon --help 2>&1 | grep -q -- '--capabilities'; then
     OPENRC_CAPS_LINE='capabilities="^cap_net_bind_service"'
-  elif command -v setcap >/dev/null 2>&1; then
-    setcap 'cap_net_bind_service=+ep' "${APP_DIR}/dnsrust" || warn "Failed to set CAP_NET_BIND_SERVICE on ${APP_DIR}/dnsrust"
-  elif [ "${DNS_PORT}" -lt 1024 ] 2>/dev/null; then
-    warn "Neither supervise-daemon --capabilities nor setcap detected; binding port ${DNS_PORT} as '${SERVICE_USER}' may require 'apk add libcap'."
+  else
+    # Alpine's OpenRC is commonly built without libcap; configure port-binding automatically.
+    if [ "${DNS_PORT}" -lt 1024 ] 2>/dev/null; then
+      # 1) Allow unprivileged binding for port >= 53 at kernel level (survives self-update binary swaps)
+      if [ -w /proc/sys/net/ipv4/ip_unprivileged_port_start ]; then
+        CURRENT_UNPRIV_PORT="$(cat /proc/sys/net/ipv4/ip_unprivileged_port_start 2>/dev/null || echo 1024)"
+        if [ "${CURRENT_UNPRIV_PORT}" -gt "${DNS_PORT}" ] 2>/dev/null; then
+          log "Allowing non-root bind on port ${DNS_PORT} via sysctl (${SYSCTL_FILE})..."
+          mkdir -p "$(dirname "${SYSCTL_FILE}")"
+          printf 'net.ipv4.ip_unprivileged_port_start=%s\n' "${DNS_PORT}" > "${SYSCTL_FILE}"
+          if command -v sysctl >/dev/null 2>&1; then
+            sysctl -w "net.ipv4.ip_unprivileged_port_start=${DNS_PORT}" >/dev/null 2>&1 || true
+          else
+            printf '%s\n' "${DNS_PORT}" > /proc/sys/net/ipv4/ip_unprivileged_port_start 2>/dev/null || true
+          fi
+        fi
+      fi
+
+      # 2) Also install libcap (if apk is available) and stamp CAP_NET_BIND_SERVICE as belt-and-suspenders
+      if ! command -v setcap >/dev/null 2>&1 && command -v apk >/dev/null 2>&1; then
+        log "Installing libcap so '${SERVICE_USER}' can bind privileged DNS ports..."
+        apk add --no-cache libcap >/dev/null 2>&1 || warn "Could not auto-install libcap via apk."
+      fi
+      if command -v setcap >/dev/null 2>&1; then
+        setcap 'cap_net_bind_service=+ep' "${APP_DIR}/dnsrust" 2>/dev/null || warn "Failed to apply setcap on ${APP_DIR}/dnsrust"
+        OPENRC_SETCAP_HOOK='start_pre() {
+  if command -v setcap >/dev/null 2>&1; then
+    setcap '\''cap_net_bind_service=+ep'\'' "'"${APP_DIR}"'/dnsrust" 2>/dev/null || true
+  fi
+}'
+      fi
+    fi
   fi
 
   cat > "${OPENRC_FILE}" <<EOF
@@ -440,6 +470,8 @@ if [ -f "${ENV_FILE}" ]; then
   . "${ENV_FILE}"
   set +a
 fi
+
+${OPENRC_SETCAP_HOOK}
 
 depend() {
   need net
