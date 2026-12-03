@@ -2,7 +2,7 @@
 set -eu
 
 # dnsrust Universal Linux Installer & Upgrader (POSIX sh)
-# Installs prebuilt static musl (x86_64 / aarch64) binary from GitHub Releases
+# Installs prebuilt static musl (x86_64 / aarch64 / armv7 / i686) binary from GitHub Releases
 # with mandatory SHA-256 verification. Supports systemd (Debian/Ubuntu/etc.)
 # and OpenRC (Alpine Linux) automatically.
 #
@@ -219,8 +219,14 @@ case "${ARCH}" in
   aarch64|arm64)
     ASSET_SUFFIX="linux-aarch64.tar.gz"
     ;;
+  armv7l|armv7|armhf)
+    ASSET_SUFFIX="linux-armv7.tar.gz"
+    ;;
+  i386|i486|i586|i686|x86)
+    ASSET_SUFFIX="linux-i686.tar.gz"
+    ;;
   *)
-    err "Unsupported Linux architecture '${ARCH}'. Prebuilt binaries currently target x86_64 and aarch64."
+    err "Unsupported Linux architecture '${ARCH}'. Prebuilt binaries target x86_64, aarch64, armv7, and i686."
     ;;
 esac
 

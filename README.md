@@ -8,6 +8,8 @@ All Linux releases are **fully static `musl` binaries** with zero runtime librar
 
 - `linux-x86_64.tar.gz` — 64-bit Intel/AMD Linux (static `musl`)
 - `linux-aarch64.tar.gz` — 64-bit ARM Linux (Raspberry Pi 3/4/5, ARM VPS, static `musl`)
+- `linux-armv7.tar.gz` — 32-bit ARMv7 hard-float Linux (Raspberry Pi 2/3/Zero 2, static `musl`)
+- `linux-i686.tar.gz` — 32-bit x86 Linux (static `musl`)
 - `windows-x86_64.zip` — 64-bit Windows
 - `SHA256SUMS.txt` — mandatory SHA-256 verification manifest
 
