@@ -11,22 +11,22 @@ All Linux releases are **fully static `musl` binaries** with zero runtime librar
 - `windows-x86_64.zip` — 64-bit Windows
 - `SHA256SUMS.txt` — mandatory SHA-256 verification manifest
 
-## Quick Linux Install (systemd)
+## Quick Linux Install (systemd & Alpine OpenRC)
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/beyhano/dnspub/main/scripts/install-linux.sh | sudo bash
+```sh
+curl -fsSL https://raw.githubusercontent.com/beyhano/dnspub/main/scripts/install-linux.sh | sudo sh
 ```
 
 Install with custom version or ports:
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/beyhano/dnspub/main/scripts/install-linux.sh | sudo bash -s -- --version latest --dns-port 5300 --http-port 8080
+```sh
+curl -fsSL https://raw.githubusercontent.com/beyhano/dnspub/main/scripts/install-linux.sh | sudo sh -s -- --version latest --dns-port 5300 --http-port 8080
 ```
 
 Uninstall (preserves `/etc/dnsrust` and `/var/lib/dnsrust`; add `--purge` to delete all data):
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/beyhano/dnspub/main/scripts/install-linux.sh | sudo bash -s -- --uninstall
+```sh
+curl -fsSL https://raw.githubusercontent.com/beyhano/dnspub/main/scripts/install-linux.sh | sudo sh -s -- --uninstall
 ```
 
 ## Manual Install (Alpine / Containers / Non-systemd)
