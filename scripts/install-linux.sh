@@ -1,12 +1,13 @@
-#!/usr/bin/env bash
-set -euo pipefail
+#!/bin/sh
+set -eu
 
-# dnsrust Linux Installer & Upgrader
-# Installs prebuilt static musl (x86_64 / aarch64) binary from GitHub Releases with mandatory SHA-256 verification
-# and configures a hardened, non-root systemd service with remote self-update support.
+# dnsrust Universal Linux Installer & Upgrader (POSIX sh)
+# Installs prebuilt static musl (x86_64 / aarch64) binary from GitHub Releases
+# with mandatory SHA-256 verification. Supports systemd (Debian/Ubuntu/etc.)
+# and OpenRC (Alpine Linux) automatically.
 #
 # Quick install:
-#   curl -fsSL https://raw.githubusercontent.com/beyhano/dnspub/main/scripts/install-linux.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/beyhano/dnspub/main/scripts/install-linux.sh | sudo sh
 #
 # Options (via env vars or flags):
 #   --version <vX.Y.Z|stable|latest>   Release to install (default: stable)
@@ -23,7 +24,9 @@ APP_DIR="${DNSRUST_APP_DIR:-/opt/dnsrust}"
 DATA_DIR="${DNSRUST_DATA_DIR:-/var/lib/dnsrust}"
 CONFIG_DIR="${DNSRUST_CONFIG_DIR:-/etc/dnsrust}"
 SERVICE_USER="${DNSRUST_USER:-dnsrust}"
-SERVICE_FILE="/etc/systemd/system/dnsrust.service"
+SYSTEMD_FILE="/etc/systemd/system/dnsrust.service"
+OPENRC_FILE="/etc/init.d/dnsrust"
+OPENRC_LOG="/var/log/dnsrust.log"
 SYMLINK_PATH="/usr/local/bin/dnsrust"
 
 UNINSTALL=0
@@ -31,11 +34,11 @@ PURGE=0
 TMP_DIR=""
 
 cleanup() {
-  if [[ -n "${TMP_DIR}" && -d "${TMP_DIR}" ]]; then
+  if [ -n "${TMP_DIR}" ] && [ -d "${TMP_DIR}" ]; then
     rm -rf "${TMP_DIR}"
   fi
 }
-trap cleanup EXIT
+trap cleanup EXIT INT TERM
 
 log() {
   printf '\033[1;34m[dnsrust]\033[0m %s\n' "$*"
@@ -52,7 +55,7 @@ err() {
 
 usage() {
   cat <<'EOF'
-Usage: sudo ./install-linux.sh [options]
+Usage: sudo sh install-linux.sh [options]
 
 Options:
   --version <stable|latest|vX.Y.Z>  Release tag or channel to install (default: stable)
@@ -64,20 +67,20 @@ Options:
 EOF
 }
 
-while [[ $# -gt 0 ]]; do
+while [ $# -gt 0 ]; do
   case "$1" in
     --version)
-      [[ $# -ge 2 ]] || err "--version requires an argument"
+      [ $# -ge 2 ] || err "--version requires an argument"
       VERSION="$2"
       shift 2
       ;;
     --dns-port)
-      [[ $# -ge 2 ]] || err "--dns-port requires an argument"
+      [ $# -ge 2 ] || err "--dns-port requires an argument"
       DNS_PORT="$2"
       shift 2
       ;;
     --http-port)
-      [[ $# -ge 2 ]] || err "--http-port requires an argument"
+      [ $# -ge 2 ] || err "--http-port requires an argument"
       HTTP_PORT="$2"
       shift 2
       ;;
@@ -100,8 +103,8 @@ while [[ $# -gt 0 ]]; do
 done
 
 require_root() {
-  if [[ "${EUID}" -ne 0 ]]; then
-    err "Please run as root (e.g. with sudo)."
+  if [ "$(id -u)" -ne 0 ]; then
+    err "Please run as root (e.g. with sudo or doas)."
   fi
 }
 
@@ -109,25 +112,84 @@ require_cmd() {
   command -v "$1" >/dev/null 2>&1 || err "Required command not found: $1"
 }
 
+has_systemd() {
+  command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]
+}
+
+has_openrc() {
+  command -v rc-service >/dev/null 2>&1 && command -v rc-update >/dev/null 2>&1
+}
+
+create_service_user() {
+  if id "${SERVICE_USER}" >/dev/null 2>&1; then
+    return 0
+  fi
+
+  log "Creating system user '${SERVICE_USER}'..."
+  _nologin="$(command -v nologin 2>/dev/null || true)"
+  if [ -z "${_nologin}" ]; then
+    if [ -x /sbin/nologin ]; then
+      _nologin="/sbin/nologin"
+    elif [ -x /usr/sbin/nologin ]; then
+      _nologin="/usr/sbin/nologin"
+    else
+      _nologin="/bin/false"
+    fi
+  fi
+
+  if command -v useradd >/dev/null 2>&1; then
+    useradd --system --no-create-home --shell "${_nologin}" "${SERVICE_USER}"
+  elif command -v adduser >/dev/null 2>&1; then
+    if command -v addgroup >/dev/null 2>&1; then
+      addgroup -S "${SERVICE_USER}" 2>/dev/null || true
+      adduser -S -D -H -s "${_nologin}" -G "${SERVICE_USER}" "${SERVICE_USER}"
+    else
+      adduser -S -D -H -s "${_nologin}" "${SERVICE_USER}"
+    fi
+  else
+    err "Neither useradd nor adduser found; cannot create user '${SERVICE_USER}'."
+  fi
+}
+
+delete_service_user() {
+  if ! id "${SERVICE_USER}" >/dev/null 2>&1; then
+    return 0
+  fi
+
+  if command -v userdel >/dev/null 2>&1; then
+    userdel "${SERVICE_USER}" 2>/dev/null || true
+  elif command -v deluser >/dev/null 2>&1; then
+    deluser "${SERVICE_USER}" 2>/dev/null || true
+    if command -v delgroup >/dev/null 2>&1; then
+      delgroup "${SERVICE_USER}" 2>/dev/null || true
+    fi
+  fi
+}
+
 do_uninstall() {
   require_root
   log "Stopping and removing dnsrust service..."
-  if command -v systemctl >/dev/null 2>&1; then
+
+  if has_systemd; then
     systemctl stop dnsrust.service 2>/dev/null || true
     systemctl disable dnsrust.service 2>/dev/null || true
   fi
-  rm -f "${SERVICE_FILE}" "${SYMLINK_PATH}"
-  rm -rf "${APP_DIR}"
-  if command -v systemctl >/dev/null 2>&1; then
-    systemctl daemon-reload || true
+  if has_openrc; then
+    rc-service dnsrust stop 2>/dev/null || true
+    rc-update del dnsrust default 2>/dev/null || true
   fi
 
-  if [[ "${PURGE}" -eq 1 ]]; then
+  rm -f "${SYSTEMD_FILE}" "${OPENRC_FILE}" "${SYMLINK_PATH}"
+  rm -rf "${APP_DIR}"
+
+  if has_systemd; then
+    systemctl daemon-reload 2>/dev/null || true
+  fi
+
+  if [ "${PURGE}" -eq 1 ]; then
     log "Purging config (${CONFIG_DIR}) and data (${DATA_DIR})..."
-    rm -rf "${CONFIG_DIR}" "${DATA_DIR}"
-    if id -u "${SERVICE_USER}" >/dev/null 2>&1; then
-      userdel "${SERVICE_USER}" 2>/dev/null || true
-    fi
+    rm -rf "${CONFIG_DIR}" "${DATA_DIR}" "${OPENRC_LOG}"
+    delete_service_user
   else
     log "Preserved config (${CONFIG_DIR}) and data (${DATA_DIR}). Re-run with --uninstall --purge to remove them."
   fi
@@ -136,7 +198,7 @@ do_uninstall() {
   exit 0
 }
 
-if [[ "${UNINSTALL}" -eq 1 ]]; then
+if [ "${UNINSTALL}" -eq 1 ]; then
   do_uninstall
 fi
 
@@ -144,6 +206,9 @@ require_root
 require_cmd curl
 require_cmd tar
 require_cmd sha256sum
+require_cmd awk
+require_cmd sed
+require_cmd grep
 
 ARCH="$(uname -m)"
 case "${ARCH}" in
@@ -159,32 +224,48 @@ case "${ARCH}" in
 esac
 
 resolve_tag() {
-  local api_url
-  if [[ "${VERSION}" == "stable" ]]; then
-    api_url="https://api.github.com/repos/${REPO}/releases/latest"
-  elif [[ "${VERSION}" == "latest" ]]; then
-    api_url="https://api.github.com/repos/${REPO}/releases/tags/latest"
+  if [ "${VERSION}" = "stable" ]; then
+    _api_url="https://api.github.com/repos/${REPO}/releases/latest"
+  elif [ "${VERSION}" = "latest" ]; then
+    _api_url="https://api.github.com/repos/${REPO}/releases/tags/latest"
   else
-    echo "${VERSION}"
-    return
+    printf '%s\n' "${VERSION}"
+    return 0
   fi
 
-  local auth_header=()
-  if [[ -n "${GITHUB_TOKEN:-}" ]]; then
-    auth_header=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
+  if [ -n "${GITHUB_TOKEN:-}" ]; then
+    _json="$(curl -fsSL \
+      -H "Accept: application/vnd.github+json" \
+      -H "X-GitHub-Api-Version: 2022-11-28" \
+      -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+      "${_api_url}")"
+  else
+    _json="$(curl -fsSL \
+      -H "Accept: application/vnd.github+json" \
+      -H "X-GitHub-Api-Version: 2022-11-28" \
+      "${_api_url}")"
   fi
 
-  local json
-  json="$(curl -fsSL \
-    -H "Accept: application/vnd.github+json" \
-    -H "X-GitHub-Api-Version: 2022-11-28" \
-    "${auth_header[@]}" \
-    "${api_url}")"
+  _tag="$(printf '%s\n' "${_json}" | sed -n 's/^[[:space:]]*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+  [ -n "${_tag}" ] || err "Failed to resolve release tag from ${_api_url}"
+  printf '%s\n' "${_tag}"
+}
 
-  local tag
-  tag="$(printf '%s\n' "${json}" | sed -n 's/^[[:space:]]*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
-  [[ -n "${tag}" ]] || err "Failed to resolve release tag from ${api_url}"
-  echo "${tag}"
+detect_host_ip() {
+  _ip=""
+  if command -v hostname >/dev/null 2>&1; then
+    _ip="$(hostname -I 2>/dev/null | awk '{print $1}' || true)"
+  fi
+  if [ -z "${_ip}" ] && command -v ip >/dev/null 2>&1; then
+    _ip="$(ip route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") {print $(i+1); exit}}' || true)"
+  fi
+  if [ -z "${_ip}" ] && command -v hostname >/dev/null 2>&1; then
+    _ip="$(hostname -i 2>/dev/null | awk '{print $1}' || true)"
+  fi
+  if [ -z "${_ip}" ]; then
+    _ip="127.0.0.1"
+  fi
+  printf '%s\n' "${_ip}"
 }
 
 TAG="$(resolve_tag)"
@@ -199,7 +280,7 @@ curl -fsSL "${BASE_DOWNLOAD_URL}/SHA256SUMS.txt" -o "${TMP_DIR}/SHA256SUMS.txt"
 
 log "Verifying SHA-256 checksum..."
 EXPECTED_LINE="$(grep -E "[[:space:]]\*?(\./)?${ARCHIVE_NAME}$" "${TMP_DIR}/SHA256SUMS.txt" | head -n 1 || true)"
-[[ -n "${EXPECTED_LINE}" ]] || err "SHA256SUMS.txt does not contain an entry for ${ARCHIVE_NAME}"
+[ -n "${EXPECTED_LINE}" ] || err "SHA256SUMS.txt does not contain an entry for ${ARCHIVE_NAME}"
 
 (
   cd "${TMP_DIR}"
@@ -209,29 +290,32 @@ EXPECTED_LINE="$(grep -E "[[:space:]]\*?(\./)?${ARCHIVE_NAME}$" "${TMP_DIR}/SHA2
 log "Extracting binary..."
 tar -xzf "${TMP_DIR}/${ARCHIVE_NAME}" -C "${TMP_DIR}"
 EXTRACTED_BIN="$(find "${TMP_DIR}" -maxdepth 3 -type f -name 'dnsrust' | head -n 1 || true)"
-[[ -n "${EXTRACTED_BIN}" ]] || err "Binary 'dnsrust' not found inside ${ARCHIVE_NAME}"
+[ -n "${EXTRACTED_BIN}" ] || err "Binary 'dnsrust' not found inside ${ARCHIVE_NAME}"
 
-if ! id -u "${SERVICE_USER}" >/dev/null 2>&1; then
-  log "Creating system user '${SERVICE_USER}'..."
-  NOLOGIN_BIN="$(command -v nologin || echo /usr/sbin/nologin)"
-  useradd --system --no-create-home --shell "${NOLOGIN_BIN}" "${SERVICE_USER}"
-fi
+create_service_user
 
-mkdir -p "${APP_DIR}" "${DATA_DIR}" "${CONFIG_DIR}"
+mkdir -p "${APP_DIR}" "${DATA_DIR}" "${CONFIG_DIR}" "$(dirname "${SYMLINK_PATH}")"
 
-if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet dnsrust.service; then
-  log "Stopping running dnsrust service for upgrade..."
+if has_systemd && systemctl is-active --quiet dnsrust.service; then
+  log "Stopping running dnsrust systemd service for upgrade..."
   systemctl stop dnsrust.service
+elif has_openrc && [ -x "${OPENRC_FILE}" ] && rc-service dnsrust status >/dev/null 2>&1; then
+  log "Stopping running dnsrust OpenRC service for upgrade..."
+  rc-service dnsrust stop
 fi
 
-install -m 0755 -o "${SERVICE_USER}" -g "${SERVICE_USER}" "${EXTRACTED_BIN}" "${APP_DIR}/dnsrust"
+cp "${EXTRACTED_BIN}" "${APP_DIR}/dnsrust.tmp"
+chown "${SERVICE_USER}:${SERVICE_USER}" "${APP_DIR}/dnsrust.tmp"
+chmod 0755 "${APP_DIR}/dnsrust.tmp"
+mv -f "${APP_DIR}/dnsrust.tmp" "${APP_DIR}/dnsrust"
+
 chown -R "${SERVICE_USER}:${SERVICE_USER}" "${APP_DIR}" "${DATA_DIR}"
 chmod 0755 "${APP_DIR}"
 chmod 0750 "${DATA_DIR}"
 ln -sf "${APP_DIR}/dnsrust" "${SYMLINK_PATH}"
 
 ENV_FILE="${CONFIG_DIR}/dnsrust.env"
-if [[ ! -f "${ENV_FILE}" ]]; then
+if [ ! -f "${ENV_FILE}" ]; then
   log "Writing default environment file to ${ENV_FILE}..."
   cat > "${ENV_FILE}" <<EOF
 # Database connection (sqlite://, postgres://, or mysql://)
@@ -241,9 +325,10 @@ DATABASE_URL=sqlite://${DATA_DIR}/dnsrust.db?mode=rwc
 DNS_UDP_ADDR=0.0.0.0:${DNS_PORT}
 DNS_TCP_ADDR=0.0.0.0:${DNS_PORT}
 DNS_DOT_ADDR=0.0.0.0:853
+DNS_DOQ_ADDR=0.0.0.0:853
 HTTP_ADDR=0.0.0.0:${HTTP_PORT}
 
-# Optional TLS certificate & key for DNS-over-TLS (port 853)
+# Optional TLS certificate & key for DoT/DoQ (port 853) and HTTPS/DoH (port 8443)
 # TLS_CERT_PATH=/etc/dnsrust/fullchain.pem
 # TLS_KEY_PATH=/etc/dnsrust/privkey.pem
 
@@ -253,7 +338,7 @@ LOG_CHANNEL_CAPACITY=10000
 LOG_BATCH_SIZE=200
 LOG_FLUSH_INTERVAL_MS=1000
 
-# Remote self-update (systemd handles restart cleanly when mode=exit)
+# Remote self-update (service supervisor handles restart cleanly when mode=exit)
 UPDATE_ENABLED=true
 UPDATE_REPO=${REPO}
 UPDATE_CHANNEL=stable
@@ -268,18 +353,16 @@ else
   log "Keeping existing configuration at ${ENV_FILE}."
 fi
 
-if [[ "${DNS_PORT}" == "53" ]] && command -v ss >/dev/null 2>&1; then
+if [ "${DNS_PORT}" = "53" ] && command -v ss >/dev/null 2>&1; then
   if ss -tulnp 2>/dev/null | grep -qE '(:53[[:space:]])'; then
-    warn "Port 53 appears to be in use (commonly systemd-resolved on Ubuntu/Debian)."
-    warn "If dnsrust fails to bind port 53, either:"
-    warn "  1) Set DNSStubListener=no in /etc/systemd/resolved.conf and restart systemd-resolved, OR"
-    warn "  2) Edit DNS_UDP_ADDR / DNS_TCP_ADDR in ${ENV_FILE} to another port (e.g. 5300)."
+    warn "Port 53 appears to be in use (commonly systemd-resolved or another DNS daemon)."
+    warn "If dnsrust fails to bind port 53, either free port 53 or edit DNS_UDP_ADDR / DNS_TCP_ADDR in ${ENV_FILE} (e.g. 5300)."
   fi
 fi
 
-if command -v systemctl >/dev/null 2>&1; then
-  log "Installing hardened systemd unit at ${SERVICE_FILE}..."
-  cat > "${SERVICE_FILE}" <<EOF
+if has_systemd; then
+  log "Installing hardened systemd unit at ${SYSTEMD_FILE}..."
+  cat > "${SYSTEMD_FILE}" <<EOF
 [Unit]
 Description=dnsrust DNS Server, Ad-Blocker & Management Console
 After=network-online.target
@@ -317,17 +400,69 @@ EOF
 
   sleep 1
   if systemctl is-active --quiet dnsrust.service; then
-    log "dnsrust ${TAG} installed and running!"
+    log "dnsrust ${TAG} installed and running (systemd)!"
   else
     warn "dnsrust service failed to start. Check logs with: journalctl -u dnsrust -n 50 --no-pager"
     exit 1
   fi
-else
-  warn "systemd not detected. Binary installed at ${APP_DIR}/dnsrust (symlinked to ${SYMLINK_PATH})."
+elif has_openrc; then
+  log "Installing OpenRC service at ${OPENRC_FILE}..."
+  touch "${OPENRC_LOG}"
+  chown "${SERVICE_USER}:${SERVICE_USER}" "${OPENRC_LOG}"
+  chmod 0640 "${OPENRC_LOG}"
+
+  OPENRC_CAPS_LINE=""
+  if command -v supervise-daemon >/dev/null 2>&1 && supervise-daemon --help 2>&1 | grep -q -- '--capabilities'; then
+    OPENRC_CAPS_LINE='capabilities="^cap_net_bind_service"'
+  elif command -v setcap >/dev/null 2>&1; then
+    setcap 'cap_net_bind_service=+ep' "${APP_DIR}/dnsrust" || warn "Failed to set CAP_NET_BIND_SERVICE on ${APP_DIR}/dnsrust"
+  elif [ "${DNS_PORT}" -lt 1024 ] 2>/dev/null; then
+    warn "Neither supervise-daemon --capabilities nor setcap detected; binding port ${DNS_PORT} as '${SERVICE_USER}' may require 'apk add libcap'."
+  fi
+
+  cat > "${OPENRC_FILE}" <<EOF
+#!/sbin/openrc-run
+
+name="dnsrust"
+description="dnsrust DNS Server, Ad-Blocker & Management Console"
+supervisor="supervise-daemon"
+command="${APP_DIR}/dnsrust"
+command_user="${SERVICE_USER}:${SERVICE_USER}"
+directory="${DATA_DIR}"
+${OPENRC_CAPS_LINE}
+respawn_delay=2
+respawn_max=0
+output_log="${OPENRC_LOG}"
+error_log="${OPENRC_LOG}"
+
+if [ -f "${ENV_FILE}" ]; then
+  set -a
+  . "${ENV_FILE}"
+  set +a
 fi
 
-HOST_IP="$(hostname -I 2>/dev/null | awk '{print $1}' || echo '127.0.0.1')"
+depend() {
+  need net
+  after firewall
+}
+EOF
+  chmod 0755 "${OPENRC_FILE}"
+
+  rc-update add dnsrust default >/dev/null 2>&1 || true
+  rc-service dnsrust restart
+
+  sleep 1
+  if rc-service dnsrust status >/dev/null 2>&1; then
+    log "dnsrust ${TAG} installed and running (OpenRC)!"
+    log "View logs with: tail -f ${OPENRC_LOG}"
+  else
+    warn "dnsrust service failed to start. Check logs at: ${OPENRC_LOG}"
+    exit 1
+  fi
+else
+  warn "Neither systemd nor OpenRC detected. Binary installed at ${APP_DIR}/dnsrust (symlinked to ${SYMLINK_PATH})."
+  warn "Start manually with: set -a && . ${ENV_FILE} && set +a && ${SYMLINK_PATH}"
+fi
+
+HOST_IP="$(detect_host_ip)"
 log "Management Dashboard: http://${HOST_IP}:${HTTP_PORT}"
-log "DNS-over-HTTPS (DoH): http://${HOST_IP}:${HTTP_PORT}/dns-query"
-log "Config file:          ${ENV_FILE}"
-log "Service logs:         journalctl -u dnsrust -f"
