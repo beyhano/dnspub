@@ -1,0 +1,105 @@
+# Changelog
+
+**Language:** English | [Türkçe](CHANGELOG.tr.md)
+
+All notable changes to **dnsrust** are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.6.6] - 2026-12-20
+
+### Security
+
+- **Authentication & Setup Hardening:** Enforced API bearer token gating across protected endpoints, serialized initial admin setup to prevent race conditions, and hardened credential storage and verification.
+- **CORS, CSRF & HTTP Headers:** Locked down CORS by default (configured via `CORS_ALLOWED_ORIGINS`), added CSRF origin/header guards for state-changing endpoints, added defensive HTTP security headers, and sanitized `5xx` error responses to avoid leaking internal details.
+- **Proxy Trust, Rate Limiting & DoH Hardening:** Enforced `TRUSTED_PROXIES` before trusting forwarded client IP headers, bounded in-memory rate-limiter state to prevent memory exhaustion, and hardened DNS-over-HTTPS (`/dns-query`) request handling.
+- **Self-Updater Integrity & Ed25519 Verification:** Added optional Ed25519 cryptographic signature verification for release `SHA256SUMS.txt` manifests (`UPDATE_SIGNING_PUBLIC_KEY` / `UPDATE_REQUIRE_SIGNATURE`), validated release download URLs, and enforced streaming read limits during downloads.
+- **DHCP Spoofing & Reflection Protection:** Blocked reserved and hijacked client hostnames (including WPAD) from automatic local DNS registration, verified lease ownership on `DHCPDECLINE` and `DHCPRELEASE`, and mitigated UDP reflection vectors.
+- **Blocklist SSRF, Syslog & TLS Hardening:** Blocked private and loopback blocklist download URLs by default (opt-in override via `BLOCKLIST_ALLOW_PRIVATE_URLS=true`), hardened syslog transport handling, enforced HTTPS redirect host safety and TLS/body limits, and tightened settings validation.
+- **DNS Resolver & Rule Engine Hardening:** Stopped pinning transient upstream errors in the DNS cache, minimized UDP `ANY` responses per RFC 8482, bounded concurrent upstream queries, and guarded custom filter patterns against regex denial-of-service (ReDoS).
+
+### Fixed
+
+- **Linux Self-Updater Respawn:** Fixed Linux binary replacement and respawn handling when `/proc/self/exe` resolves to a deleted path after an atomic binary swap.
+- **SQLite Lock Contention:** Enabled SQLite WAL mode, configured a busy timeout, and enforced a single-connection pool for SQLite backends to prevent `database is locked` errors under concurrent logging.
+
+### Performance
+
+- **SQL Timeseries & Stats Cache:** Moved dashboard timeseries aggregation into SQL queries and cached computed dashboard statistics in Moka.
+- **Faster Dashboard Startup:** Replaced runtime CDN Tailwind compilation with precompiled static CSS and parallelized initial dashboard data loading.
+
+### Changed
+
+- **Operational Environment Variables:**
+  - `TRUSTED_PROXIES`: Comma-separated list of trusted reverse-proxy IPs or CIDRs allowed to supply forwarded client IP headers.
+  - `CORS_ALLOWED_ORIGINS`: Comma-separated allowlist of origins permitted to make cross-origin API requests.
+  - `BLOCKLIST_ALLOW_PRIVATE_URLS`: Set to `true` only if you intentionally host blocklist feeds on private/LAN IP addresses (defaults to `false`).
+  - `UPDATE_SIGNING_PUBLIC_KEY` (and `UPDATE_REQUIRE_SIGNATURE`): Base64/hex Ed25519 public key used to verify signed release checksum manifests alongside SHA-256 verification.
+
+## [0.6.5] - 2026-12-12
+
+### Added
+
+- **Rogue DHCP Pre-Flight Conflict Guard:** Added an RFC 2131 UDP port 68 probe and pre-flight conflict guard that checks for existing DHCP servers on the network before enabling the built-in DHCP server.
+- **DHCP Conflict UI & i18n Feedback:** Surfaced DHCP probe diagnostics, conflict warnings, and explicit override controls in the web dashboard across all supported locales.
+
+### Fixed
+
+- **Local Development Capabilities (`dev.sh`):** Updated `scripts/dev.sh` to grant ambient `CAP_NET_BIND_SERVICE` via `setpriv` so local development runs can bind privileged DNS and DHCP ports cleanly.
+
+## [0.6.4] - 2026-12-03
+
+### Added
+
+- **Active Clients Discovery:** Added an Active Clients view in the web dashboard and corresponding API endpoint aggregating per-client query volume, blocked requests, and recent activity.
+
+## [0.6.3] - 2026-12-03
+
+### Changed
+
+- **Release Packaging:** Updated version metadata and rebuilt cross-platform release archives.
+
+## [0.6.2] - 2026-12-03
+
+### Fixed
+
+- **Dashboard API Requests:** Preserved the `Content-Type` header in `apiFetch` when merging custom headers on JSON API requests.
+
+## [0.6.1] - 2026-12-03
+
+### Added
+
+- **32-Bit Static Linux Targets:** Added fully static `musl` release builds for `armv7` (`armv7-unknown-linux-musleabihf`) and `i686` (`i686-unknown-linux-musl`).
+- **Expanded Public Release Documentation:** Updated the public `dnspub` README with self-update instructions, `systemd` and Alpine `OpenRC` service management, and Windows installation steps.
+
+### Fixed
+
+- **Alpine Linux & POSIX `sh` Installer:** Made `scripts/install-linux.sh` POSIX `/bin/sh` compatible for Alpine Linux `OpenRC` environments and automated privileged port-binding setup on OpenRC.
+
+## [0.6.0] - 2026-11-28
+
+### Added
+
+- **Built-in IPv4 DHCP Server:** Added an opt-in, pure-Rust IPv4 DHCP server featuring static MAC-to-IP reservations, automatic local DNS record registration, lease and event logging, and a dedicated DHCP management tab in the web UI.
+- **RFC 5424 Syslog Forwarding:** Added structured syslog forwarding over Unix sockets, UDP, and TCP for application and DNS query logs, with live runtime reconfiguration and a Settings UI card.
+
+## [0.5.0] - 2026-11-27
+
+### Added
+
+- **DNS-over-QUIC (DoQ):** Added native DoQ listener support alongside UDP, TCP, DoT, and DoH.
+- **HTTP API Integration Test Suite:** Added end-to-end integration tests covering management API endpoints.
+
+## [0.4.0] - 2026-11-27
+
+### Added
+
+- **Advanced Filtering & Blocking Modes:** Added configurable blocking modes, one-click blocked services presets, SafeSearch enforcement, advanced AdGuard-style rule matching, and dashboard timeseries charts.
+- **Client Profiles, ACLs & Rate Limiting:** Added per-client filtering profiles, DNS access control lists (ACLs), and per-IP DNS rate limiting.
+- **TLS, Upstream Pool & Optimistic Caching:** Added direct HTTPS/DoH TLS termination, multi-upstream resolution pool strategies, persistent blocklist disk caching, and optimistic DNS cache refresh.
+
+### Fixed
+
+- **Settings Layout Alignment:** Balanced the two-column Settings grid and aligned form input controls in the web dashboard.

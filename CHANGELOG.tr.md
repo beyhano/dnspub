@@ -1,0 +1,105 @@
+# Sürüm Geçmişi
+
+**Dil:** [English](CHANGELOG.md) | Türkçe
+
+**dnsrust** projesindeki tüm önemli değişiklikler bu dosyada belgelenmektedir.
+
+Biçim [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) standardına dayanır ve proje [Anlamsal Sürümleme (Semantic Versioning)](https://semver.org/spec/v2.0.0.html) kurallarını takip eder.
+
+## [Unreleased]
+
+## [0.6.6] - 2026-12-20
+
+### Güvenlik
+
+- **Kimlik Doğrulama ve Kurulum Sıkılaştırması:** Korumalı API uç noktalarında Bearer token doğrulaması zorunlu hale getirildi, ilk yönetici kurulumu yarış durumlarına (race condition) karşı sıralı kilit altına alındı ve kimlik bilgisi saklama/doğrulama süreçleri sıkılaştırıldı.
+- **CORS, CSRF ve HTTP Güvenlik Başlıkları:** CORS varsayılan olarak kısıtlandı (`CORS_ALLOWED_ORIGINS` üzerinden yapılandırılabilir), durum değiştiren uç noktalar için CSRF koruması ve savunmacı HTTP güvenlik başlıkları eklendi, dahili bilgilerin sızmasını önlemek için `5xx` hata yanıtları sadeleştirildi.
+- **Güvenilen Proxy, Hız Sınırlama ve DoH Sıkılaştırması:** İletilen istemci IP başlıklarına güvenmeden önce `TRUSTED_PROXIES` kontrolü zorunlu kılındı, bellek tükenmesini önlemek için bellek içi hız sınırlayıcılar sınırlandırıldı ve DNS-over-HTTPS (`/dns-query`) işleme süreci sıkılaştırıldı.
+- **Otomatik Güncelleyici Bütünlüğü ve Ed25519 Doğrulaması:** Sürüm `SHA256SUMS.txt` dosyaları için isteğe bağlı Ed25519 kriptografik imza doğrulaması (`UPDATE_SIGNING_PUBLIC_KEY` / `UPDATE_REQUIRE_SIGNATURE`) eklendi, indirme URL doğrulaması ve akış (streaming) okuma boyut sınırları getirildi.
+- **DHCP Sahteciliği ve Yansıma Koruması:** Rezerve veya ele geçirilmeye müsait istemci alan adlarının (WPAD dahil) otomatik yerel DNS kaydı oluşturması engellendi, `DHCPDECLINE` ve `DHCPRELEASE` isteklerinde kiralama sahipliği doğrulandı ve UDP yansıma (reflection) vektörleri kapatıldı.
+- **Engelleme Listesi SSRF, Syslog ve TLS Sıkılaştırması:** Engelleme listesi indirmelerinde özel ve yerel (loopback) ağ adresleri varsayılan olarak engellendi (isteğe bağlı olarak `BLOCKLIST_ALLOW_PRIVATE_URLS=true` ile açılabilir), syslog iletimi, HTTPS yönlendirme ana bilgisayar güvenliği, TLS/gövde sınırları ve ayar doğrulamaları sıkılaştırıldı.
+- **DNS Çözümleyici ve Kural Motoru Sıkılaştırması:** Geçici upstream hatalarının DNS önbelleğinde sabitlenmesi durduruldu, UDP `ANY` yanıtları RFC 8482 uyumlu şekilde küçültüldü, eşzamanlı upstream sorguları sınırlandırıldı ve özel filtre kuralları düzenli ifade (ReDoS) saldırılarına karşı korundu.
+
+### Düzeltilenler
+
+- **Linux Otomatik Güncelleyici Yeniden Başlatma:** Atomik ikili dosya değişimi sonrasında `/proc/self/exe` yolunun silinmiş hedefe işaret ettiği Linux ortamlarında yeniden başlatma (respawn) sorunu düzeltildi.
+- **SQLite Kilit Çakışması:** Eşzamanlı sorgu günlüğü yazımı sırasında oluşan `database is locked` hatalarını gidermek için SQLite WAL modu, `busy_timeout` ve tek bağlantılı havuz yapılandırması etkinleştirildi.
+
+### Performans
+
+- **SQL Zaman Serisi ve İstatistik Önbelleği:** Panel zaman serisi toplulaştırması SQL sorgularına taşındı ve hesaplanan panel istatistikleri Moka önbelleğine alındı.
+- **Daha Hızlı Panel Açılışı:** Çalışma zamanı CDN Tailwind derlemesi önceden derlenmiş statik CSS ile değiştirildi ve panel başlangıç verilerinin yüklenmesi paralelleştirildi.
+
+### Değişiklikler
+
+- **Operasyonel Ortam Değişkenleri:**
+  - `TRUSTED_PROXIES`: İletilen istemci IP başlıklarına güvenilecek ters proxy IP veya CIDR adreslerinin virgülle ayrılmış listesi.
+  - `CORS_ALLOWED_ORIGINS`: Çapraz kaynaklı (cross-origin) API isteklerine izin verilen kaynakların virgülle ayrılmış listesi.
+  - `BLOCKLIST_ALLOW_PRIVATE_URLS`: Engelleme listesi kaynakları bilinçli olarak özel/yerel ağ adreslerinde barındırılıyorsa `true` olarak ayarlayın (varsayılan: `false`).
+  - `UPDATE_SIGNING_PUBLIC_KEY` (ve `UPDATE_REQUIRE_SIGNATURE`): SHA-256 doğrulamasına ek olarak imzalı sürüm doğrulama listelerini doğrulamak için kullanılan Base64/hex Ed25519 açık anahtarı.
+
+## [0.6.5] - 2026-12-12
+
+### Eklenenler
+
+- **Yetkisiz (Rogue) DHCP Ön Kontrol Koruması:** Dahili DHCP sunucusu etkinleştirilmeden önce ağda mevcut bir DHCP sunucusu olup olmadığını denetleyen RFC 2131 UDP 68 taraması ve ön kontrol koruması eklendi.
+- **DHCP Çakışma Arayüzü ve Çoklu Dil Geri Bildirimi:** Web panelinde DHCP tarama hataları, çakışma uyarıları ve bilinçli geçersiz kılma (override) kontrolleri tüm desteklenen dillerde görünür hale getirildi.
+
+### Düzeltilenler
+
+- **Yerel Geliştirme Yetkileri (`dev.sh`):** Yerel geliştirme sırasında ayrıcalıklı DNS ve DHCP portlarını bağlayabilmek için `scripts/dev.sh` betiği `setpriv` üzerinden ortam (ambient) `CAP_NET_BIND_SERVICE` yetkisi verecek şekilde güncellendi.
+
+## [0.6.4] - 2026-12-03
+
+### Eklenenler
+
+- **Aktif İstemciler Görünümü:** Web paneline aktif istemci keşif görünümü ve istemci bazlı sorgu hacmi, engellenen istekler ile son etkinlikleri toplulaştıran API uç noktası eklendi.
+
+## [0.6.3] - 2026-12-03
+
+### Değişiklikler
+
+- **Sürüm Paketlemesi:** Sürüm üst verileri güncellendi ve çoklu platform sürüm arşivleri yeniden oluşturuldu.
+
+## [0.6.2] - 2026-12-03
+
+### Düzeltilenler
+
+- **Panel API İstekleri:** `apiFetch` yardımcı işlevinde özel başlıklar birleştirilirken `Content-Type` başlığının korunması sağlandı.
+
+## [0.6.1] - 2026-12-03
+
+### Eklenenler
+
+- **32-Bit Statik Linux Hedefleri:** `armv7` (`armv7-unknown-linux-musleabihf`) ve `i686` (`i686-unknown-linux-musl`) mimarileri için tam statik `musl` sürüm derlemeleri eklendi.
+- **Genişletilmiş Genel Sürüm Dokümantasyonu:** Genel `dnspub` README dosyası otomatik güncelleme, `systemd` ve Alpine `OpenRC` servis yönetimi ile Windows kurulum adımlarını içerecek şekilde genişletildi.
+
+### Düzeltilenler
+
+- **Alpine Linux ve POSIX `sh` Kurulum Betiği:** `scripts/install-linux.sh` betiği Alpine Linux `OpenRC` ortamları için POSIX `/bin/sh` uyumlu hale getirildi ve OpenRC üzerinde ayrıcalıklı port bağlama yapılandırması otomatikleştirildi.
+
+## [0.6.0] - 2026-11-28
+
+### Eklenenler
+
+- **Dahili IPv4 DHCP Sunucusu:** Statik MAC-IP rezervasyonları, otomatik yerel DNS kaydı oluşturma, tam kiralama/olay günlüğü ve web arayüzünde özel DHCP sekmesi içeren isteğe bağlı saf Rust IPv4 DHCP sunucusu eklendi.
+- **RFC 5424 Syslog İletimi:** Uygulama ve DNS sorgu günlükleri için Unix soketi, UDP ve TCP üzerinden yapılandırılmış syslog iletimi, çalışma zamanında canlı yeniden yapılandırma ve Ayarlar arayüz kartı eklendi.
+
+## [0.5.0] - 2026-11-27
+
+### Eklenenler
+
+- **DNS-over-QUIC (DoQ):** UDP, TCP, DoT ve DoH protokollerinin yanında yerel DoQ dinleyici desteği eklendi.
+- **HTTP API Entegrasyon Test Paketi:** Yönetim API uç noktalarını kapsayan uçtan uca entegrasyon testleri eklendi.
+
+## [0.4.0] - 2026-11-27
+
+### Eklenenler
+
+- **Gelişmiş Filtreleme ve Engelleme Modları:** Yapılandırılabilir engelleme modları, tek tıkla engellenen servis profilleri, SafeSearch zorlaması, gelişmiş AdGuard kural desteği ve panel zaman serisi grafikleri eklendi.
+- **İstemci Profilleri, Erişim Listeleri (ACL) ve Hız Sınırlama:** İstemci bazlı filtreleme profilleri, DNS erişim kontrol listeleri (ACL) ve IP başına DNS hız sınırlama eklendi.
+- **TLS, Upstream Havuzu ve İyimser Önbellekleme:** Doğrudan HTTPS/DoH TLS sonlandırma, çoklu upstream çözümleyici havuz stratejileri, kalıcı disk engelleme listesi önbelleği ve iyimser DNS önbellek yenileme desteği eklendi.
+
+### Düzeltilenler
+
+- **Ayarlar Düzeni Hizalaması:** Web panelindeki iki sütunlu Ayarlar ızgarası dengelendi ve form giriş alanları hizalandı.
