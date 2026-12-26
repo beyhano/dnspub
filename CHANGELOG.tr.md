@@ -8,6 +8,19 @@ Biçim [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) standardına day
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-27
+
+### Eklenenler
+
+- **Gömülü Tantivy Log Deposu:** Günlük bölümlendirme, yapılandırılabilir saklama süresi ve disk limiti (`LOGSTORE_RETENTION_DAYS`, `LOGSTORE_MAX_DISK_BYTES`), DNS sorgu ve syslog alımı ile özel **Log Deposu** panel sekmesine sahip isteğe bağlı gömülü tam metin log deposu (`LOGSTORE_ENABLED=true`) eklendi.
+- **Gelen Syslog Dinleyici ve İstemci Kimlik Keşfi:** Kaynak IP izin listesi, hız sınırlaması ve otomatik IP-alan adı eşleştirmesi (`client_identities`) ile sorgu kayıtlarını ve aktif istemci görünümünü zenginleştiren isteğe bağlı gelen syslog dinleyici (UDP, TCP, isteğe bağlı TLS ve Unix soket — `SYSLOG_INGEST_*`) eklendi.
+- **Güvenlik Duvarı Yönetimi ve Denetim Kaydı:** `inet dnsrust` nftables kural yönetimi, kalıcı güvenlik duvarı denetim geçmişi (`firewall_audits`), özel **Güvenlik Duvarı** panel sekmesi ve `scripts/install-linux.sh` içinde otomatik `CAP_NET_ADMIN` servis yetkisi (`systemd` ve `OpenRC`) eklendi.
+- **OpenAPI Şema Tanımları (`utoipa`):** API uç noktaları ve şemaları `utoipa` OpenAPI tanımlarıyla belgelendi.
+
+### Değişiklikler
+
+- **Yenilenen Panel Gezinme Tasarımı:** İki satıra kırılan üst sekme çubuğu yerine, 4 mantıksal gruba (**İzleme**, **DNS ve Filtreleme**, **Ağ ve Güvenlik**, **Sistem**) ayrılmış, inline SVG ikonlu, masaüstünde daraltılabilir (`256px` / `72px`) sol kenar çubuğu, mobilde kayarak açılan çekmece menü ve ince tek satır üst araç çubuğuna geçildi (EN, TR ve DE yerelleştirmeleriyle).
+
 ## [0.6.6] - 2026-12-20
 
 ### Güvenlik

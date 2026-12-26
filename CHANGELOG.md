@@ -8,6 +8,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-27
+
+### Added
+
+- **Embedded Tantivy Log Store:** Added an optional embedded full-text log store (`LOGSTORE_ENABLED=true`) with daily partitions, configurable retention and disk caps (`LOGSTORE_RETENTION_DAYS`, `LOGSTORE_MAX_DISK_BYTES`), DNS query & syslog ingestion, and a dedicated **Log Store** dashboard tab.
+- **Inbound Syslog Ingest & Client Identity Discovery:** Added an optional inbound syslog listener (UDP, TCP, optional TLS and Unix socket via `SYSLOG_INGEST_*`) with source allowlisting, per-source rate limiting, and automatic IP-to-hostname discovery (`client_identities`) enriching query logs and active client views.
+- **Host Firewall Management & Audit Log:** Added `inet dnsrust` nftables rule management, persistent firewall audit history (`firewall_audits`), a dedicated **Firewall** dashboard tab, and automatic `CAP_NET_ADMIN` service capability configuration in `scripts/install-linux.sh` (`systemd` and `OpenRC`).
+- **OpenAPI Specification (`utoipa`):** Annotated API routes and schemas with `utoipa` OpenAPI metadata.
+
+### Changed
+
+- **Redesigned Dashboard Navigation:** Replaced the wrapping two-row top tab bar with a collapsible desktop sidebar (`256px` / `72px` icon rail) and slide-over mobile drawer organized into 4 logical groups (**Monitoring**, **DNS & Filtering**, **Network & Security**, **System**) with inline SVG icons and a slim single-row utility top bar (localized across EN, TR, and DE).
+
 ## [0.6.6] - 2026-12-20
 
 ### Security

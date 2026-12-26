@@ -386,9 +386,9 @@ Restart=always
 RestartSec=2
 LimitNOFILE=65536
 
-# Allow binding privileged ports (53, 853) without running as root
-AmbientCapabilities=CAP_NET_BIND_SERVICE
-CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+# Allow binding privileged ports (53, 853) and managing the inet dnsrust nftables table
+AmbientCapabilities=CAP_NET_BIND_SERVICE CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE CAP_NET_ADMIN
 
 # Filesystem & privilege hardening (writable only to data dir and /opt/dnsrust for self-update)
 NoNewPrivileges=true
@@ -421,8 +421,9 @@ elif has_openrc; then
   OPENRC_CAPS_LINE=""
   OPENRC_SETCAP_HOOK=""
   if command -v supervise-daemon >/dev/null 2>&1 && supervise-daemon --help 2>&1 | grep -q -- '--capabilities'; then
-    OPENRC_CAPS_LINE='capabilities="^cap_net_bind_service"'
+    OPENRC_CAPS_LINE='capabilities="^cap_net_bind_service,^cap_net_admin"'
   else
+    warn "OpenRC supervise-daemon lacks --capabilities (libcap): CAP_NET_ADMIN cannot be granted automatically. Firewall management will stay read-only unless dnsrust runs as root."
     # Alpine's OpenRC is commonly built without libcap; configure port-binding automatically.
     if [ "${DNS_PORT}" -lt 1024 ] 2>/dev/null; then
       # 1) Allow unprivileged binding for port >= 53 at kernel level (survives self-update binary swaps)
