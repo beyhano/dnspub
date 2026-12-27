@@ -8,6 +8,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-27
+
+### Fixed
+
+- **Log Store Host / Sender Column:** Removed the orphan `-` rendered above `source_ip` when `hostname` is missing on legacy records; the column now falls back from `hostname` to `fields.devname` and then `source_ip`, displays `fortigate · <type>` consistently for legacy on-disk FortiGate rows, adds `whitespace-nowrap` to host and client cells, and includes `devname` in the detail drawer when `hostname` is absent.
+
+## [0.9.0] - 2026-12-27
+
+### Added
+
+- **Automatic Log Stream Separation & Discovery:** Added `GET /api/logstore/streams` (backed by Tantivy term discovery and OpenAPI docs) along with automatic syslog stream classification (`fortigate` with `traffic`/`utm`/`event` sub-types, normalized app-derived services, and generic `syslog` fallback). The **Log Store** tab now provides dynamic stream tabs, sub-type filter pills, and a device (`hostname` / `source_ip`) selector.
+- **FortiGate & DNS Human-Readable Summaries:** Added `format_fortigate_summary` in the log store ingest pipeline (while preserving full raw `fields` for `_all` search and inspection) plus backward-compatible frontend summary rendering so existing FortiGate partitions already on disk immediately show readable flow and event summaries.
+- **Action Badges, Client Name Enrichment & Click-to-Filter:** Added color-coded `ACCEPT` / `DENY` / `TIMEOUT` and DNS outcome badges in the **Log Store** table, automatic client name enrichment from client profiles and DHCP leases, and one-click filtering on `hostname`, `source_ip`, `client_ip`, `mac`, action badges, and detail drawer fields (indexed fields use `field:value`; extra fields use safe `_all:"key value"` phrases).
+- **Log Record Detail Drawer:** Added a right-hand slide-over inspect drawer with summary card, categorized field groups (**Source & Client**, **Destination & Service**, **Policy & Traffic**), searchable `key=value` fields, raw message view, and a **View in DNS Query Logs** shortcut (localized across EN, TR, and DE).
+
+## [0.8.2] - 2026-12-27
+
+### Fixed
+
+- **Log Store Severity Badge:** Fixed a JavaScript `Number(null) === 0` coercion bug in the **Log Store** table where DNS query logs with no syslog severity rendered with a red emergency pill instead of a neutral `-`.
+
+### Changed
+
+- **Single-Run Release Workflow:** Restricted the GitHub Actions release workflow to `v*` tags and manual `workflow_dispatch` triggers so normal `main` pushes only run fast CI checks and tagged releases build once.
+
 ## [0.8.1] - 2026-12-27
 
 ### Changed

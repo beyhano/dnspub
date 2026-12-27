@@ -8,6 +8,31 @@ Biçim [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) standardına day
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-27
+
+### Düzeltilenler
+
+- **Log Deposu Host / Gönderen Sütunu:** Eski kayıtlarda `hostname` boş olduğunda `source_ip` üstünde görünen gereksiz `-` kaldırıldı; sütun artık sırasıyla `hostname` → `fields.devname` → `source_ip` önceliğiyle gösterim yapıyor, diskteki eski FortiGate kayıtlarını da `fortigate · <tür>` olarak etiketliyor, host/istemci hücrelerine `whitespace-nowrap` ekliyor ve `hostname` yoksa detay çekmecesinde `devname` bilgisini gösteriyor.
+
+## [0.9.0] - 2026-12-27
+
+### Eklenenler
+
+- **Otomatik Log Akış Ayrımı ve Keşfi:** `GET /api/logstore/streams` uç noktası (Tantivy terim keşfi ve OpenAPI şemalarıyla) ve otomatik syslog akış sınıflandırması (`traffic`/`utm`/`event` alt türleriyle `fortigate`, uygulama adından türetilen servisler ve genel `syslog` yedeği) eklendi. **Log Deposu** sekmesine dinamik akış sekmeleri, alt tür filtre rozetleri ve cihaz (`hostname` / `source_ip`) seçicisi geldi.
+- **Okunabilir FortiGate ve DNS Özetleri:** İndeksleme hattına ham `fields` alanlarını `_all` araması ve inceleme için koruyarak `format_fortigate_summary` eklendi; ayrıca geriye dönük uyumlu arayüz özetleyicisi sayesinde diskteki eski FortiGate kayıtları da yeniden indeksleme gerektirmeden okunabilir akış ve olay özetleriyle gösteriliyor.
+- **Aksiyon Rozetleri, İstemci İsim Zenginleştirme ve Tıklayıp Filtrele:** **Log Deposu** tablosuna renkli `ACCEPT` / `DENY` / `TIMEOUT` ve DNS sonuç rozetleri, istemci profilleri ile DHCP kiralarından otomatik isim eşleştirme ve `hostname`, `source_ip`, `client_ip`, `mac`, aksiyon rozetleri ile detay çekmecesi alanları üzerinden tek tıkla filtreleme eklendi (indeksli alanlarda `field:value`, ekstra alanlarda güvenli `_all:"key value"`).
+- **Log Kayıt Detay Çekmecesi:** Özet kartı, kategorize edilmiş alan grupları (**Kaynak ve İstemci**, **Hedef ve Servis**, **Politika ve Trafik**), filtrelenebilir `anahtar=değer` alanları, ham mesaj görünümü ve **DNS Sorgu Loglarında Gör** kısayolu içeren sağ yan inceleme çekmecesi eklendi (EN, TR ve DE yerelleştirmeleriyle).
+
+## [0.8.2] - 2026-12-27
+
+### Düzeltilenler
+
+- **Log Deposu Önem Rozeti:** **Log Deposu** tablosunda syslog önem seviyesi olmayan DNS sorgu kayıtlarının JavaScript `Number(null) === 0` dönüşümü nedeniyle kırmızı acil durum rozeti olarak görünmesi düzeltildi; artık sade `-` gösteriliyor.
+
+### Değişiklikler
+
+- **Tek Seferlik Release Akışı:** GitHub Actions release iş akışı yalnızca `v*` etiketleri ve manuel `workflow_dispatch` ile çalışacak şekilde düzenlendi; böylece normal `main` push'larında yalnızca hızlı CI çalışır ve sürümler tek sefer derlenir.
+
 ## [0.8.1] - 2026-12-27
 
 ### Değişiklikler
