@@ -8,6 +8,16 @@ Biçim [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) standardına day
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-27
+
+### Değişiklikler
+
+- **Log Deposu Tablo Okunabilirliği:** **Log Deposu** tablosundaki ham önem sayıları ve JSON metinleri yerine renkli ve yerelleştirilmiş RFC 5424 önem rozetleri (`Acil`–`Hata Ayıklama`, EN/TR/DE), kompakt `kaynak · uygulama/servis` etiketleri, ayrı **Host / Gönderen** (`hostname` + `source_ip`) ve **İstemci** (`client_ip` + `mac`) sütunları ile açılır/kapanır `Alanlar (N)` anahtar-değer etiketleri eklendi.
+
+### Düzeltilenler
+
+- **Syslog Dinleyici Worker Kapanışı:** Gelen syslog istemci kimlik worker'ı `watch` kanalıyla nazikçe kapatılacak ve ilk temizleme (prune) tetiği ertelenecek şekilde güncellendi; böylece hızlı canlı yapılandırma değişikliklerinde devam eden SQLite sorgularının yarıda kesilmesi önlendi.
+
 ## [0.8.0] - 2026-12-27
 
 ### Eklenenler

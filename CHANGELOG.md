@@ -8,6 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-27
+
+### Changed
+
+- **Log Store Table Readability:** Replaced raw severity numbers and JSON blobs in the **Log Store** table with color-coded localized RFC 5424 severity badges (`Emergency` through `Debug` across EN, TR, and DE), compact `source · app/service` pills, dedicated **Host / Sender** (`hostname` + `source_ip`) and **Client** (`client_ip` + `mac`) columns, and collapsible `Fields (N)` key-value tags.
+
+### Fixed
+
+- **Syslog Ingest Worker Shutdown:** Shut down the inbound syslog client-identity worker gracefully via a `watch` channel and deferred the initial prune tick so rapid live reconfigurations never abort an in-flight SQLite query.
+
 ## [0.8.0] - 2026-12-27
 
 ### Added
