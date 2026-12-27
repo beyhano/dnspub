@@ -8,6 +8,16 @@ Biçim [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) standardına day
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-27
+
+### Değişiklikler
+
+- **Deneysel Güvenlik Duvarı Uyarısı:** Ana makine güvenlik duvarı yönetimi, panelin Güvenlik Duvarı sekmesinde belirgin bir uyarı kutusuyla (EN/TR/DE) deneysel olarak işaretlendi; laboratuvar/test ortamında geri dönüş yoluyla doğrulanmadan üretimde kullanılmaması öneriliyor. README dosyasına da aynı deneysel uyarı eklendi.
+
+### Dokümantasyon
+
+- **README ve Ajan Rehberi:** README durumu v0.9.1 ile eşitlendi ve AGENTS.md içinde memo MCP kalıcı hafıza kontrolleri zorunlu hale getirildi.
+
 ## [0.9.1] - 2026-12-27
 
 ### Düzeltilenler

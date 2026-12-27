@@ -8,6 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-27
+
+### Changed
+
+- **Experimental Firewall Warning:** Marked host firewall management as experimental in the dashboard Firewall tab with a prominent warning banner (EN/TR/DE) advising against production use until validated in a lab/staging environment with a rollback path; README now carries the same experimental notice.
+
+### Documentation
+
+- **README & Agent Guidance:** Synchronized README status to v0.9.1 and made memo MCP persistent-memory checks mandatory in AGENTS.md.
+
 ## [0.9.1] - 2026-12-27
 
 ### Fixed
