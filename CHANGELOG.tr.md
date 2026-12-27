@@ -8,6 +8,17 @@ Biçim [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) standardına day
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-27
+
+### Eklenenler
+
+- **Log Deposu Canlı İzleme (2 sn):** **Log Deposu** panel sekmesine 2 saniyelik otomatik yenileme (canlı izleme) anahtarı, canlı durum rozeti ve son güncelleme zaman damgası eklendi (EN, TR ve DE yerelleştirmeleriyle).
+- **Diskteki Toplam Log Sayacı:** Günlük bölümlerdeki tüm kalıcı belgeleri sayan `LogStore::total_records()` ve `LogStoreStatus.total_records` alanı eklendi; çalışma zamanı sayaçlarının servis yeniden başlatıldığında sıfırlandığını açıklayan bilgi notuyla birlikte özet şeridinde gösteriliyor.
+
+### Değişiklikler
+
+- **Tam Ortam Değişkeni Referansı (`.env.example`):** Güvenlik, ters proxy (`TRUSTED_PROXIES`, `CORS_ALLOWED_ORIGINS`, `ALLOWED_HOSTS`, `BLOCKLIST_ALLOW_PRIVATE_URLS`) ve Ed25519 otomatik güncelleyici (`UPDATE_ALLOW_DOWNGRADE`, `UPDATE_SIGNING_PUBLIC_KEY`, `UPDATE_REQUIRE_SIGNATURE`) ortam değişkenlerinin tamamı belgelendi.
+
 ## [0.7.0] - 2026-12-27
 
 ### Eklenenler

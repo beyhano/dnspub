@@ -8,6 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-27
+
+### Added
+
+- **Log Store Live Tail (2s):** Added a live auto-refresh toggle (`2s` interval), pulsing live status badge, and last-updated timestamp to the **Log Store** dashboard tab (localized across EN, TR, and DE).
+- **Persisted Log Store Record Count:** Added `LogStore::total_records()` and `total_records` on `LogStoreStatus` to count all persisted documents across daily partitions on disk, displayed in the Log Store summary strip alongside a hint explaining that runtime counters reset on daemon restart.
+
+### Changed
+
+- **Complete Environment Reference (`.env.example`):** Documented all security, reverse-proxy (`TRUSTED_PROXIES`, `CORS_ALLOWED_ORIGINS`, `ALLOWED_HOSTS`, `BLOCKLIST_ALLOW_PRIVATE_URLS`), and Ed25519 self-updater (`UPDATE_ALLOW_DOWNGRADE`, `UPDATE_SIGNING_PUBLIC_KEY`, `UPDATE_REQUIRE_SIGNATURE`) environment variables.
+
 ## [0.7.0] - 2026-12-27
 
 ### Added
