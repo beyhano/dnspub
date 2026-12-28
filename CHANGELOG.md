@@ -8,6 +8,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-28
+
+### Added
+
+- **Blocklist Feed Sync Status & Visibility:** Added persisted per-source sync status fields (`last_attempt_at`, `last_error`, `last_http_status`, `last_duration_ms`, `last_detected_format`, `last_skipped_lines`), per-source results from `POST /api/sources/sync-all` (`failed_sources`, `results[]`), parse line statistics, a source edit modal, and length/duplicate-URL validation in the API and dashboard (EN/TR/DE).
+- **Resilient Blocklist Sync:** Added per-source sync locking, bounded parallel sync-all (4 workers, deterministic results), retries with exponential backoff/jitter and `Retry-After` support, pinned HTTP client reuse, scheduler jitter, zero-rule and 304-without-cache protection that preserves previous rules/cache, and eviction of stale in-memory rules when a source is disabled so re-enabling fetches fresh rules.
+- **AdGuard-Compatible Filter Engine & Indexed Matcher:** Added `$important` real priority ordering (important allow → important block → normal allow → normal block), `$denyallow=`, `$badfilter` (custom rule identity), `$ctag=`, expanded `$dnsrewrite=` support (PTR, MX, HTTPS, SVCB, SRV, multi-RR aggregation, CNAME resolution, `@@...$dnsrewrite` exceptions), conservative feed modifier handling (only `$important` accepted on exact rules), and compiled suffix-bucket/regex-prefilter indexes for wildcard and advanced rules (~12× faster than linear scan in the shipped benchmark).
+- **Filtering Log Rule Attribution & Stats:** Added persisted matched-rule attribution (`matched_rule`, `matched_rule_kind`, `matched_rule_action`, `matched_source_id`, `matched_source_name`) across `query_logs` and logstore `fields`, Query Logs **Rule** column with clickable action/kind/source filters, `/api/logs` attribution filters, `/api/stats` `top_block_sources`/`top_block_rules` aggregates, Overview block-attribution cards, and parse/skip reason breakdown (`unsupported_modifier`, `wildcard_guard`, `wildcard_cap`, `invalid_or_unsupported`).
+- **Opt-In Feed Wildcards & Dry-Run Preview:** Added `blocklist_feed_wildcards` setting (default off) enabling guarded external-feed wildcard/prefix extraction (min 6 literal alphanumeric chars, 2,000 patterns per source cap, `$important` wildcard rules skipped, `||` base + subdomain expansion) plus read-only `GET /api/sources/{id}/wildcard-preview` dry-run impact preview against recent query-log domains and a dashboard preview modal.
+- **Per-Client Policies:** Extended client profiles with MAC identifiers (exact IP → MAC → longest CIDR precedence, DHCP/`client_identities` IP→MAC resolution), client tags (`device_*`, `os_*`, `user_*`) with `$ctag=` targeting, per-client blocked services and SafeSearch overrides (`NULL` = global, custom override including empty list), and parental service-category overrides (`social`, `video`, `messaging`, `media`, `gaming`); added API/UI controls and EN/TR/DE translations.
+
+### Fixed
+
+- **Blocklist Sync Failure Handling:** Non-2xx source responses now return `502 Upstream` with recorded failure metadata (`last_error`, HTTP status, duration) while preserving active rules, and non-HTTP errors clear the stale `last_http_status`.
+- **Dashboard Layout Fixes:** Reorganized the client profile modal into a fixed header/footer layout with General/Policies tabs and an internal scrollable body, and rebalanced the Query Logs filter grid so the Apply button spans full grid rows on 2-column and 4-column layouts.
+
 ## [0.9.2] - 2026-12-27
 
 ### Changed

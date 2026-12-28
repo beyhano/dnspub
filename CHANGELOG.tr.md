@@ -8,6 +8,22 @@ Biçim [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) standardına day
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-28
+
+### Eklenenler
+
+- **Kara Liste Kaynağı Sync Durumu ve Görünürlük:** Kalıcı per-source sync durum alanları (`last_attempt_at`, `last_error`, `last_http_status`, `last_duration_ms`, `last_detected_format`, `last_skipped_lines`), `POST /api/sources/sync-all` için per-source sonuçlar (`failed_sources`, `results[]`), parse satır istatistikleri, source edit modalı ve API/panelde uzunluk + duplicate URL doğrulaması eklendi (EN/TR/DE).
+- **Dayanıklı Blocklist Sync:** Per-source sync kilidi, sınırlı paralel sync-all (4 worker, deterministik sonuçlar), jitter'lı exponential backoff + `Retry-After` destekli retry, pinned HTTP client yeniden kullanımı, scheduler jitter, önceki kuralları/cache'i koruyan sıfır kural ve 304-without-cache koruması ve kaynak devre dışı bırakıldığında eski bellekteki kuralların temizlenmesi (yeniden enable'da taze fetch) eklendi.
+- **AdGuard Uyumlu Filtre Motoru ve İndeksli Matcher:** `$important` gerçek öncelik sırası (important allow → important block → normal allow → normal block), `$denyallow=`, `$badfilter` (custom rule kimliği), `$ctag=`, genişletilmiş `$dnsrewrite=` desteği (PTR, MX, HTTPS, SVCB, SRV, çoklu RR birleştirme, CNAME çözümleme, `@@...$dnsrewrite` istisnaları), temkinli feed modifier kabulü (yalnızca exact kurallarda `$important`) ve wildcard/advanced kurallar için derlenmiş suffix-bucket/regex-prefilter indeksleri (~12× doğrusal taramadan hızlı benchmark) eklendi.
+- **Filtering Log Kural Atfı ve İstatistikleri:** `query_logs` ve logstore `fields` içinde kalıcı eşleşen kural atfı (`matched_rule`, `matched_rule_kind`, `matched_rule_action`, `matched_source_id`, `matched_source_name`), Query Logs'ta tıklanabilir action/kind/source filtreli **Rule** kolonu, `/api/logs` attribution filtreleri, `/api/stats` `top_block_sources`/`top_block_rules` toplamları, Overview blok atıf kartları ve parse/skip neden kırılımı (`unsupported_modifier`, `wildcard_guard`, `wildcard_cap`, `invalid_or_unsupported`) eklendi.
+- **Opt-In Feed Wildcard ve Dry-Run Önizleme:** Varsayılan kapalı `blocklist_feed_wildcards` ayarı ile guard'lı external feed wildcard/prefix çıkarımı (min 6 alfanümerik literal karakter, kaynak başına 2.000 pattern cap'i, `$important` wildcard kuralları atlanır, `||` base + subdomain genişletmesi) ve son sorgu logu domainlerine karşı etki önizlemesi sunan salt-okunur `GET /api/sources/{id}/wildcard-preview` dry-run endpoint'i + panel preview modalı eklendi.
+- **İstemci Başına Politikalar:** Client profillerine MAC identifier'ları (exact IP → MAC → en uzun CIDR önceliği, DHCP/`client_identities` ile IP→MAC çözümü), `$ctag=` hedeflemeli istemci etiketleri (`device_*`, `os_*`, `user_*`), per-client blocked services ve SafeSearch override'ları (`NULL` = global, boş liste dahil özel override) ve parental servis kategorisi override'ları (`social`, `video`, `messaging`, `media`, `gaming`) eklendi; API/UI kontrolleri ve EN/TR/DE çevirileri tamamlandı.
+
+### Düzeltilenler
+
+- **Blocklist Sync Hata Yönetimi:** Non-2xx kaynak yanıtları artık `502 Upstream` dönüyor ve hata metadatası (`last_error`, HTTP durumu, süre) kaydedilirken aktif kurallar korunuyor; HTTP yanıtı olmayan hatalarda eski `last_http_status` temizleniyor.
+- **Panel Yerleşim Düzeltmeleri:** Client profil modalı sabit başlık/alt buton, General/Policies sekmeleri ve iç kaydırmalı gövdeyle yeniden düzenlendi; Query Logs filtre ızgarası Filtrele butonu 2 ve 4 kolonlu yerleşimlerde satırı tam dolduracak şekilde dengelendi.
+
 ## [0.9.2] - 2026-12-27
 
 ### Değişiklikler
