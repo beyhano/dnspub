@@ -8,6 +8,21 @@ Biçim [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) standardına day
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-29
+
+### Eklenenler
+
+- **İsteğe Bağlı Tantivy Sorgu Logu Katmanı (`QUERY_LOG_BACKEND=tantivy`):** Özel `FAST` sütunlu şemaya sahip `TantivyQueryLogStore` (`src/querylog/tantivy.rs`, `<QUERY_LOG_DIR>/tantivy/YYYY/MM/DD`), istatistik/zaman serisi/aktif istemciler için yerleşik `AggregationCollector` sorguları, 0ms canlı görünürlük ve `commit_gen` tekilleştirmesi sunan commit edilmemiş halka tamponu (`QUERY_LOG_TANTIVY_RING_CAPACITY`), sınırlı bellek/commit ayarları (`QUERY_LOG_TANTIVY_WRITER_HEAP_MB`, `QUERY_LOG_TANTIVY_COMMIT_INTERVAL_MS`), periyodik ve güvenli kapanış `flush` desteği, O(1) partition silme ve sıfır SQLite sorgu logu yazımı eklendi.
+- **Düşük RAM Günlük SQLite Sorgu Logu Katmanı (`QueryLogStore`):** DNS sorgu loglarını `dnsrust.db`'den ayırarak günlük `dns-YYYY-MM-DD.db` SQLite dosyalarına yazan birleşik `QueryLogStore` arayüzü (`src/querylog/`) eklendi (`QUERY_LOG_BACKEND=sqlite` varsayılan, `QUERY_LOG_DIR`, `QUERY_LOG_SQLITE_CACHE_KB` ile sınırlı `PRAGMA cache_size`, LRU `QUERY_LOG_MAX_OPEN_DAYS`). Ön toplamalı saatlik/günlük özet tabloları (`stats_hourly`, `stats_domain_daily`, `stats_source_daily`, `stats_rule_daily`, `stats_upstream_daily`, `stats_client_hourly`) ve O(1) dosya silmeli saklama/sıfırlama içerir. PostgreSQL/MySQL ve tek DB kurulumları için `QUERY_LOG_BACKEND=sql` korunur.
+
+### Değişiklikler
+
+- **Yerel Docker Runner ve Otomatik `rustup` Kurulumu:** `ci.yml` ve `release.yml` iş akışları `[self-hosted, linux, x64, local-x64]` etiketine hedeflendi; temiz Docker runner konteynerlerinin ön kurulu Rust olmadan çalışabilmesi için `dtolnay/rust-toolchain@stable` öncesine otomatik `Ensure rustup` adımı eklendi.
+
+### Düzeltilenler
+
+- **Sorgu Geçmişi Tablo Yerleşimi ve Eski Tailwind CSS Paketi:** Eksik `v0.10.0`/`v0.11.0` Tailwind sınıflarını geri kazandırmak için `assets/vendor/app.css` yeniden derlendi ve 9 sütunun işlem butonlarını kesmeden sığması için Sorgu Geçmişi sütun genişlikleri sıkılaştırıldı (uzun alan adı, istemci adı, upstream ve kural kaynak rozetleri tooltip'li `truncate` ile kısaltıldı).
+
 ## [0.11.0] - 2026-12-29
 
 ### Eklenenler

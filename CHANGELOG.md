@@ -8,6 +8,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-29
+
+### Added
+
+- **Optional Tantivy Query Log Backend (`QUERY_LOG_BACKEND=tantivy`):** Added `TantivyQueryLogStore` (`src/querylog/tantivy.rs`) with a dedicated `FAST` columnar schema (`<QUERY_LOG_DIR>/tantivy/YYYY/MM/DD`), built-in `AggregationCollector` queries for stats/timeseries/active-clients, a live uncommitted ring buffer (`QUERY_LOG_TANTIVY_RING_CAPACITY`) for 0ms dashboard visibility with `commit_gen` deduplication, bounded writer heap/commit tunables (`QUERY_LOG_TANTIVY_WRITER_HEAP_MB`, `QUERY_LOG_TANTIVY_COMMIT_INTERVAL_MS`), periodic background flush + graceful shutdown flush, O(1) partition deletion on retention purge, and zero SQLite query-log writes.
+- **Low-RAM Daily SQLite Query Log Backend (`QueryLogStore`):** Added a unified `QueryLogStore` abstraction (`src/querylog/`) isolating DNS query logs from `dnsrust.db` into daily `dns-YYYY-MM-DD.db` SQLite files (`QUERY_LOG_BACKEND=sqlite` default, `QUERY_LOG_DIR`, bounded `PRAGMA cache_size` via `QUERY_LOG_SQLITE_CACHE_KB`, LRU `QUERY_LOG_MAX_OPEN_DAYS`) with pre-aggregated hourly/daily rollup tables (`stats_hourly`, `stats_domain_daily`, `stats_source_daily`, `stats_rule_daily`, `stats_upstream_daily`, `stats_client_hourly`) and O(1) file-deletion retention/reset. Keeps `QUERY_LOG_BACKEND=sql` for PostgreSQL/MySQL and single-DB deployments.
+
+### Changed
+
+- **Local Docker Runner & Automatic `rustup` Setup:** Targeted `ci.yml` and `release.yml` to `[self-hosted, linux, x64, local-x64]` and added an automatic `Ensure rustup` step before `dtolnay/rust-toolchain@stable` so fresh Docker runner containers work without pre-installed Rust toolchains.
+
+### Fixed
+
+- **Query Logs Table Layout & Stale Tailwind CSS Bundle:** Rebuilt `assets/vendor/app.css` to restore missing `v0.10.0`/`v0.11.0` Tailwind utilities and tightened Query Logs column widths (truncated long domains, client names, upstreams, and rule source pills with hover tooltips) so all 9 columns fit cleanly without clipping the action buttons.
+
 ## [0.11.0] - 2026-12-29
 
 ### Added
