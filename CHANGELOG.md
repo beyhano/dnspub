@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-29
+
+### Added
+
+- **Cold Parquet Archive (Phase 1):** Added opt-in daily Zstd-compressed Parquet archiving (`src/archive/`, `ARCHIVE_*` env vars) for expired DNS query logs and embedded Tantivy log store partitions with atomic `.sha256` and `.meta.json` sidecars, age and max-disk cold retention enforcement, authenticated `/api/archive/*` REST & OpenAPI endpoints (settings, status, files listing/filtering, manual cycle trigger, integrity verify, streaming `.parquet`/`.sha256` downloads, delete), a Log Store shortcut, and an EN/TR/DE Settings UI card.
+
 ## [0.12.0] - 2026-12-29
 
 ### Added

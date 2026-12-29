@@ -8,6 +8,12 @@ Biçim [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) standardına day
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-29
+
+### Eklenenler
+
+- **Soğuk Parquet Arşivi (Faz 1):** Süresi dolan DNS sorgu logları ve gömülü Tantivy log deposu bölümleri için isteğe bağlı günlük Zstd sıkıştırmalı Parquet arşivleme (`src/archive/`, `ARCHIVE_*` ortam değişkenleri), atomik `.sha256` ve `.meta.json` yan dosyaları, yaş ve maksimum disk kotası bazlı soğuk saklama kuralları, kimlik doğrulamalı `/api/archive/*` REST ve OpenAPI uç noktaları (ayarlar, durum, dosya listeleme/filtreleme, manuel çalıştırma, bütünlük doğrulama, akışlı `.parquet`/`.sha256` indirme, silme), Log Deposu kısayolu ve EN/TR/DE Ayarlar arayüzü kartı eklendi.
+
 ## [0.12.0] - 2026-12-29
 
 ### Eklenenler
