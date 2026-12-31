@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-31
+
+### Added
+
+- **rwaf Syslog Log Summaries & Nested JSON Flattening:** Added human-readable summaries for `syslog · rwaf` streams (access requests as `[access] METHOD host/path -> status action · latency ms · client=IP` and tracing logs as `[LEVEL] target: message · status=... · client=...`), recursively flattened nested JSON object fields (up to depth 4, top-level keys win on collision) during syslog parsing, populated `client_ip` and `latency_ms` from rwaf records, and added frontend fallback formatting for previously ingested raw JSON records while leaving FortiGate/DNS summaries unchanged.
+
 ## [0.13.0] - 2026-12-29
 
 ### Added

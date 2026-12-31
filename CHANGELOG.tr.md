@@ -8,6 +8,12 @@ Biçim [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) standardına day
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-31
+
+### Eklenenler
+
+- **rwaf Syslog Log Özetleri ve İç İçe JSON Düzleştirme:** `syslog · rwaf` akışları için insan-okur özetler eklendi (erişim istekleri `[access] METHOD host/path -> status action · latency ms · client=IP`, tracing logları `[LEVEL] target: message · status=... · client=...` biçiminde); syslog ayrıştırma sırasında iç içe JSON nesne alanları özyinelemeli olarak düzleştirildi (4 seviyeye kadar, çakışmada üst seviye anahtarlar önceliklidir), rwaf kayıtlarından `client_ip` ve `latency_ms` dolduruldu ve daha önce alınmış ham JSON kayıtları için panelde geriye uyumlu biçimlendirme eklendi; FortiGate/DNS özetleri değiştirilmedi.
+
 ## [0.13.0] - 2026-12-29
 
 ### Eklenenler
