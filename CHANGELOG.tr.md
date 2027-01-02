@@ -8,6 +8,12 @@ Biçim [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) standardına day
 
 ## [Unreleased]
 
+## [0.14.0] - 2027-01-02
+
+### Eklenenler
+
+- **Canlı Çoklu-Node HA Senkronizasyon Arayüzü, Eşleştirme Kodları ve Bağlantı Testi:** Ayarlar bölümündeki statik `.env` yönlendirmesi yeniden başlatma gerektirmeyen 3 rollü canlı seçiciyle (`Bağımsız` / `Primary` / `Replica`) değiştirildi; role özel canlı yapılandırma formları (`GET/PUT /api/sync/config`), kopyala/gizle kontrollü tek tık Primary eşleştirme kodu üretimi (`POST /api/sync/join-token`), Replica eşleştirme kodu yapıştırma ve daraltılabilir manuel/gelişmiş ayarlar, kayıt öncesi satır içi bağlantı testi sonuçları (`POST /api/sync/test`), kayıt sonrası anında Replica şeridi/durum yenilemesi ve senkronize EN/TR/DE yerelleştirmeleri eklendi.
+
 ## [0.13.1] - 2026-12-31
 
 ### Eklenenler

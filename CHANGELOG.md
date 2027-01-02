@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.14.0] - 2027-01-02
+
+### Added
+
+- **Live Multi-Node HA Sync Setup UI, Pairing Codes & Connection Testing:** Replaced the static `.env`-only HA sync hint in Settings with a zero-restart 3-role selector (`Standalone` / `Primary` / `Replica`), role-specific live configuration forms (`GET/PUT /api/sync/config`), Primary one-click pairing code generation with copy/hide controls (`POST /api/sync/join-token`), Replica pairing code paste and collapsible manual/advanced settings, inline pre-save connection test results (`POST /api/sync/test`), immediate Replica banner/status refresh on save, and synchronized EN/TR/DE localizations.
+
 ## [0.13.1] - 2026-12-31
 
 ### Added
