@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.14.1] - 2027-01-02
+
+### Fixed
+
+- **HA Replica Pairing Code vs Manual Settings & Autofill Protection:** Split the Replica HA Sync form into mutually exclusive **Pairing Code** and **Manual Settings** modes so manual settings are never overridden by stale/autofilled pairing input, added `autocomplete="off"` / password-manager ignore attributes across HA Sync fields, added live client-side pairing code preview (`dnsrust-ha-v1:` target Primary URL and TLS warning or clear prefix/format hint), and made `decode_join_token` tolerate wrapped ASCII whitespace and matching surrounding quotes without leaking secrets.
+
 ## [0.14.0] - 2027-01-02
 
 ### Added

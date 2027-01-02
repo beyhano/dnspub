@@ -8,6 +8,12 @@ Biçim [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) standardına day
 
 ## [Unreleased]
 
+## [0.14.1] - 2027-01-02
+
+### Düzeltilenler
+
+- **HA Replica Eşleştirme Kodu / Manuel Ayar Ayrımı ve Otomatik Doldurma Koruması:** Replica HA Senkronizasyonu formu birbirinden bağımsız **Eşleştirme Kodu** ve **Manuel Ayarlar** modlarına ayrıldı; böylece manuel ayarlar artık eski/otomatik doldurulmuş eşleştirme kodu tarafından ezilmez. HA Sync alanlarına `autocomplete="off"` / şifre yöneticisi yoksayma öznitelikleri eklendi, eşleştirme kodu yapıştırıldığında hedef Primary URL ve TLS uyarısı (veya açık ön ek/biçim ipucu) için canlı önizleme eklendi ve `decode_join_token` gizli anahtarı sızdırmadan satır kırılımı/boşluk ve eşleşen dış tırnaklara toleranslı hale getirildi.
+
 ## [0.14.0] - 2027-01-02
 
 ### Eklenenler
